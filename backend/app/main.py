@@ -156,7 +156,7 @@ def delete_demo_cache() -> dict:
 
 
 class TTSRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=4000)
+    text: str = Field(..., min_length=1, max_length=8000)
     language: Literal["en", "kn", "hi", "ta", "te"] = "en"
 
 

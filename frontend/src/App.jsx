@@ -112,7 +112,13 @@ export default function App() {
         method: 'POST',
         body: formData,
       })
-      const data = await resp.json()
+      const rawText = await resp.text()
+      let data = null
+      try {
+        data = rawText ? JSON.parse(rawText) : {}
+      } catch {
+        throw new Error(rawText || `HTTP ${resp.status}`)
+      }
       if (!resp.ok) {
         throw new Error(data.detail || `HTTP ${resp.status}`)
       }
@@ -170,7 +176,7 @@ export default function App() {
             <div>
               <h1 className="brand-title">{t.appTitle}</h1>
               <p className="brand-subtitle">
-                Official circulars in plain language · 5 languages · verified receipts
+                {t.appSubtitle}
               </p>
             </div>
           </div>
@@ -181,28 +187,28 @@ export default function App() {
               className={`nav-pill ${screen === 'home' || screen === 'processing' ? 'active' : ''}`}
               onClick={() => setScreen('home')}
             >
-              Upload
+              {t.nav.upload}
             </button>
             <button
               type="button"
               className={`nav-pill ${screen === 'card' ? 'active' : ''}`}
               onClick={() => setScreen('card')}
             >
-              Circular Card
+              {t.nav.card}
             </button>
             <button
               type="button"
               className={`nav-pill ${screen === 'receipts' ? 'active' : ''}`}
               onClick={() => setScreen('receipts')}
             >
-              Receipts
+              {t.nav.receipts}
             </button>
             <button
               type="button"
               className={`nav-pill ${screen === 'settings' ? 'active' : ''}`}
               onClick={() => setScreen('settings')}
             >
-              Settings
+              {t.nav.settings}
             </button>
           </nav>
 
@@ -214,7 +220,7 @@ export default function App() {
             )}
             <div className="header-badge" title="Backend API status">
               <span className={`dot ${health && !healthError ? 'dot-ok' : 'dot-err'}`} />
-              {health ? `API Ready` : 'API Offline'}
+              {health ? t.apiReady : t.apiOffline}
             </div>
           </div>
         </div>
@@ -472,11 +478,15 @@ export default function App() {
               </div>
 
               <aside className="sticky-col">
-                <EligibilityCheck appliesTo={simplifyData.card.applies_to} />
+                <EligibilityCheck
+                  appliesTo={simplifyData.card.applies_to}
+                  language={simplifyData.card.language || language}
+                />
                 <ReceiptView
                   sentences={simplifyData.sentences || []}
                   highlightedId={highlightedId}
                   onSelectSentence={(id) => setHighlightedId(id)}
+                  language={simplifyData.card.language || language}
                 />
               </aside>
             </div>
@@ -506,6 +516,7 @@ export default function App() {
               highlightedId={highlightedId}
               onSelectSentence={(id) => setHighlightedId(id)}
               onBackToCard={() => setScreen('card')}
+              language={simplifyData.card?.language || language}
             />
           )
         )}

@@ -22,7 +22,7 @@ class Settings:
     def active_llm_model(self) -> str:
         return self.groq_model if self.llm_provider == "groq" else self.gemini_model
     llm_provider: str = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     groq_model: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
     allowed_origins: tuple[str, ...] = tuple(
         origin.strip()

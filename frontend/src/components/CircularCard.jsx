@@ -3,14 +3,14 @@ import { LABELS, LANGUAGES } from '../i18n/labels.js'
 import { computeDaysLeft, downloadDeadlineIcs } from '../utils/ics.js'
 import AudioPlayer from './AudioPlayer.jsx'
 
-function CitationButton({ sourceIds = [], onOpenReceipt }) {
+function CitationButton({ sourceIds = [], onOpenReceipt, title = 'Tap to see original sentence' }) {
   if (!sourceIds.length) return null
   return (
     <button
       type="button"
       className="cite-btn"
       onClick={() => onOpenReceipt?.(sourceIds[0])}
-      title="Tap to highlight original sentence"
+      title={title}
     >
       [{sourceIds.join(', ')}]
     </button>
@@ -48,14 +48,14 @@ export default function CircularCard({
         <div className="card-header-row">
           <span className="nc-kicker">1. {t.sections.titleBody}</span>
           <div className="row-actions">
-            {fromCache && <span className="status-pill status-warn">Demo cache</span>}
+            {fromCache && <span className="status-pill status-warn">{t.demoCacheBadge}</span>}
             {(lang !== 'en' || reviewStatus === 'unreviewed') && (
-              <span className="status-pill status-warn">Unreviewed</span>
+              <span className="status-pill status-warn">{t.unreviewedBadge}</span>
             )}
           </div>
         </div>
-        <h2 className="nc-title">{card.title || 'Untitled Circular'}</h2>
-        <div className="nc-issuer">{card.issuing_body || 'Issuing body not stated'}</div>
+        <h2 className="nc-title">{card.title || t.untitledCircular}</h2>
+        <div className="nc-issuer">{card.issuing_body || t.issuingBodyNotStated}</div>
       </div>
 
       {/* 2. Deadline */}
@@ -192,11 +192,10 @@ export default function CircularCard({
       <div className="nc-section nc-footer">
         <div className="nc-label">8. {t.sections.footer}</div>
 
-        {hasUnverifiedCriticalFact ? (
-          <p className="status-pill status-warn">Audio summary is unavailable until flagged dates and amounts are checked against the original.</p>
-        ) : (
-          <AudioPlayer script={card.audio_script} language={lang} />
+        {hasUnverifiedCriticalFact && (
+          <p className="status-pill status-warn" style={{ marginBottom: 10 }}>{t.audioBlocked}</p>
         )}
+        <AudioPlayer script={card.audio_script} language={lang} />
 
         <div className="row-actions" style={{ marginTop: 12 }}>
           {verifiedDeadline && (
@@ -219,7 +218,7 @@ export default function CircularCard({
 
         <div style={{ marginTop: 12 }}>
           <div className="muted" style={{ marginBottom: 6 }}>
-            Language {switchingLanguage ? '(updating...)' : ''}:
+            {t.languageLabel} {switchingLanguage ? `(${t.updating})` : ''}:
           </div>
           <div className="lang-chips" style={{ marginBottom: 6 }}>
             {LANGUAGES.map((l) => (
@@ -238,7 +237,7 @@ export default function CircularCard({
 
         {twoKeyNotes.length > 0 && (
           <div className="muted" style={{ marginTop: 8 }}>
-            Verification notes: {twoKeyNotes.join(' · ')}
+            {t.verificationNotes}: {twoKeyNotes.join(' · ')}
           </div>
         )}
 

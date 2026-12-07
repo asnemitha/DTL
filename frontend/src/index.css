@@ -175,8 +175,8 @@ body {
 
 .grid-card-split {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.95fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1.9fr) minmax(250px, 0.6fr);
+  gap: 20px;
   align-items: start;
 }
 

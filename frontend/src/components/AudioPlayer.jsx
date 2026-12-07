@@ -66,7 +66,7 @@ export default function AudioPlayer({ script, language }) {
   useEffect(() => stopAll, [script, language])
 
   const playWithGtts = async () => {
-    setAudioStatus('Generating MP3 via gTTS fallback...')
+    setAudioStatus(t.audio.generating)
     try {
       const resp = await fetch(`${API_BASE}/api/tts`, {
         method: 'POST',
@@ -96,24 +96,22 @@ export default function AudioPlayer({ script, language }) {
       audio.onerror = () => {
         URL.revokeObjectURL(url)
         stopAll()
-        setAudioStatus('MP3 playback failed.')
+        setAudioStatus(t.audio.mp3Failed)
       }
 
       setPlaying(true)
-      setAudioStatus('Playing server MP3 audio (gTTS).')
+      setAudioStatus(t.audio.playingGtts)
       await audio.play()
     } catch (err) {
       stopAll()
-      setAudioStatus(
-        err instanceof Error ? `Audio unavailable: ${err.message}` : 'Audio unavailable.',
-      )
+      setAudioStatus(t.audio.unavailable(err instanceof Error ? err.message : ''))
     }
   }
 
   const playBrowserSpeech = (voice) => {
     let idx = 0
     setPlaying(true)
-    setAudioStatus(`Playing browser voice (${voice.name}).`)
+    setAudioStatus(t.audio.playingBrowser(voice.name))
 
     const speakNext = () => {
       if (cancelledRef.current || idx >= sentences.length) {
@@ -140,8 +138,9 @@ export default function AudioPlayer({ script, language }) {
         speakNext()
       }
       utt.onerror = () => {
-        stopAll()
-        setAudioStatus('Browser voice failed.')
+        if (cancelledRef.current) return
+        window.speechSynthesis.cancel()
+        playWithGtts()
       }
       window.speechSynthesis.speak(utt)
     }
@@ -182,8 +181,8 @@ export default function AudioPlayer({ script, language }) {
             value={mode}
             onChange={(e) => setMode(e.target.value)}
           >
-            <option value="auto">Browser voice (auto gTTS fallback)</option>
-            <option value="gtts">Force gTTS MP3</option>
+            <option value="auto">{t.audio.autoOption}</option>
+            <option value="gtts">{t.audio.gttsOption}</option>
           </select>
         </div>
 

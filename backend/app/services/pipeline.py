@@ -16,19 +16,54 @@ from .two_key import apply_two_key_rule
 from .upload import ValidatedUpload
 
 
+_UNVERIFIED_AUDIO_PREFIX = {
+    "en": "Note: Some dates or monetary amounts could not be fully verified; please confirm them directly with the issuing office. ",
+    "kn": "ಗಮನಿಸಿ: ಕೆಲವು ದಿನಾಂಕಗಳು ಅಥವಾ ಹಣದ ಮೊತ್ತಗಳನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ; ದಯವಿಟ್ಟು ಕಚೇರಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ. ",
+    "hi": "ध्यान दें: कुछ तिथियों या राशियों की पूरी पुष्टि नहीं हो सकी है; कृपया संबंधित कार्यालय से इनकी पुष्टि करें। ",
+    "ta": "கவனிக்கவும்: சில தேதிகள் அல்லது பணத் தொகைகளை முழுமையாக உறுதிப்படுத்த முடியவில்லை; அலுவலகத்தில் சரிபார்க்கவும். ",
+    "te": "గమనిక: కొన్ని తేదీలు లేదా డబ్బు మొత్తాలను పూర్తిగా నిర్ధారించలేకపోయాము; దయచేసి కార్యాలయంలో సరిచూసుకోండి. ",
+}
+
+_VERIFY_OFFICE_PHRASE = {
+    "en": "(verify with the office)",
+    "kn": "(ಕಚೇರಿಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ)",
+    "hi": "(कार्यालय से पुष्टि करें)",
+    "ta": "(அலுவலகத்தில் சரிபார்க்கவும்)",
+    "te": "(కార్యాలయంలో సరిచూడండి)",
+}
+
+
 def _hide_unverified_critical(card: CircularCard) -> CircularCard:
     safe = card.model_copy(deep=True)
+    lang = safe.language if safe.language in _UNVERIFIED_AUDIO_PREFIX else "en"
+    verify_phrase = _VERIFY_OFFICE_PHRASE[lang]
+    unverified_tokens: list[str] = []
     flagged = False
+
     if safe.deadline.status == "check":
+        if safe.deadline.value.strip():
+            unverified_tokens.append(safe.deadline.value.strip())
         safe.deadline.value = ""
         flagged = True
+
     for item in safe.money:
         if item.status == "check":
+            if item.amount.strip():
+                unverified_tokens.append(item.amount.strip())
             item.amount = ""
             item.text = ""
             flagged = True
-    if flagged:
-        safe.audio_script = ""
+
+    if flagged and safe.audio_script.strip():
+        script = safe.audio_script
+        for tok in unverified_tokens:
+            if len(tok) >= 2 and tok in script:
+                script = script.replace(tok, verify_phrase)
+        prefix = _UNVERIFIED_AUDIO_PREFIX[lang]
+        if not script.startswith(prefix):
+            script = prefix + script
+        safe.audio_script = script
+
     return safe
 
 
