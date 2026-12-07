@@ -54,8 +54,8 @@ STRICT RULES:
 3. If a field has no support in the document, leave it as an empty list [] (or empty deadline value ""). Never invent facts.
 4. Keep dates and monetary amounts in their original numerals/format as written in the circular.
 5. DEADLINE RULE: Never treat a date as the deadline just because it is the only date. Ignore circular issue dates, older/superseded dates, and programme start/commencement dates (e.g. if a deadline was "extended from X to Y", Y is the deadline, not X). If no clear deadline exists, set deadline.value to "" and deadline.source_ids to []. If unclear or conflicting, set deadline.status to "check".
-6. Keep steps to at most 6 short numbered actions.
-7. Write audio_script in {lang_name} for a 1 to 3 minute spoken summary covering: deadline first, then documents needed, steps, money/fees, and warnings.
+6. Keep steps to at most 6 clear, informative numbered actions. Write complete, helpful plain-language points for applies_to, documents, steps, and warnings rather than terse fragments.
+7. Write an elaborative, thorough audio_script in {lang_name} (roughly 220 to 380 words, about 2 to 3 minutes when read aloud) in natural spoken prose. Cover: (a) what the circular is about and who issued it, (b) the deadline first if one exists, (c) who this applies to, (d) every required document and any details mentioned, (e) each step in order, (f) any fees, amounts, or penalties, and (g) all important warnings or conditions — using ONLY facts from the numbered sentences.
 8. Return ONLY valid JSON matching this exact schema (no markdown fences, no commentary):
 {{
   "language": "{target_language}",
@@ -96,11 +96,14 @@ def call_gemini_text(prompt: str, model_name: str) -> str:
         raise LLMError("GEMINI_API_KEY is not configured in .env.")
     from google import genai
 
-    client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
-        model=model_name,
-        contents=prompt,
-    )
+    try:
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+        )
+    except Exception as exc:
+        raise LLMError(f"Gemini API request failed: {exc}") from exc
     text = getattr(response, "text", None) or ""
     if not text.strip():
         raise LLMError("Gemini returned an empty response.")
@@ -113,12 +116,15 @@ def call_groq_text(prompt: str, model_name: str) -> str:
         raise LLMError("GROQ_API_KEY is not configured in .env.")
     from groq import Groq
 
-    client = Groq(api_key=api_key)
-    completion = client.chat.completions.create(
-        model=model_name,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.1,
-    )
+    try:
+        client = Groq(api_key=api_key)
+        completion = client.chat.completions.create(
+            model=model_name,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.1,
+        )
+    except Exception as exc:
+        raise LLMError(f"Groq API request failed: {exc}") from exc
     text = (completion.choices[0].message.content or "") if completion.choices else ""
     if not text.strip():
         raise LLMError("Groq returned an empty response.")

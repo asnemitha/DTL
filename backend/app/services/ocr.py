@@ -4,9 +4,29 @@ Images are processed strictly in memory. Never sent to any online model or logge
 """
 
 from dataclasses import dataclass
+import os
+from pathlib import Path
+import shutil
 import cv2
 import numpy as np
 import pytesseract
+
+
+def _configure_tesseract_cmd() -> None:
+    """Point pytesseract at Tesseract on Windows if it is not on PATH."""
+    if shutil.which("tesseract"):
+        return
+    for candidate in (
+        Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
+        Path(r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"),
+        Path(os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe")),
+    ):
+        if candidate.is_file():
+            pytesseract.pytesseract.tesseract_cmd = str(candidate)
+            return
+
+
+_configure_tesseract_cmd()
 
 TARGET_OCR_LANGS = ("eng", "kan", "hin", "tam", "tel")
 LOW_CONFIDENCE_THRESHOLD = 55.0
