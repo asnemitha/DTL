@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react'
+import { LABELS } from '../i18n/labels.js'
 
 export default function ReceiptView({
   sentences = [],
   highlightedId,
   onSelectSentence,
   onBackToCard,
+  language = 'en',
 }) {
   const rowRefs = useRef({})
+  const t = LABELS[language] || LABELS.en
 
   useEffect(() => {
     if (highlightedId && rowRefs.current[highlightedId]) {
@@ -23,14 +26,14 @@ export default function ReceiptView({
     <section className="card">
       <div className="card-header-row">
         <div>
-          <h2>Source Receipts ({sentences.length} sentences)</h2>
+          <h2>{t.receipts.title(sentences.length)}</h2>
           <p className="muted" style={{ margin: '2px 0 0' }}>
-            Every claim on the card links to its exact masked sentence and page position.
+            {t.receipts.subtitle}
           </p>
         </div>
         {onBackToCard && (
           <button type="button" className="btn btn-sm" onClick={onBackToCard}>
-            Back to Card
+            {t.receipts.backToCard}
           </button>
         )}
       </div>
@@ -39,10 +42,10 @@ export default function ReceiptView({
         <div className="receipt-locator">
           <div>
             <strong>
-              Selected: {activeSentence.id} (Page {activeSentence.page} · {activeSentence.source})
+              {t.receipts.selected}: {activeSentence.id} ({t.receipts.page} {activeSentence.page} · {activeSentence.source})
             </strong>
             <div className="muted">
-              Page region: x={Math.round(activeSentence.bbox.x0 * 100)}%–
+              {t.receipts.pageRegion}: x={Math.round(activeSentence.bbox.x0 * 100)}%–
               {Math.round(activeSentence.bbox.x1 * 100)}%, y=
               {Math.round(activeSentence.bbox.y0 * 100)}%–
               {Math.round(activeSentence.bbox.y1 * 100)}%
@@ -63,7 +66,7 @@ export default function ReceiptView({
       )}
 
       {!sentences.length ? (
-        <p className="muted">Upload and process a circular to inspect source receipts.</p>
+        <p className="muted">{t.receipts.empty}</p>
       ) : (
         <div className="list-stack" style={{ marginTop: 12 }}>
           {sentences.map((sent) => {
@@ -79,7 +82,7 @@ export default function ReceiptView({
               >
                 <div className="item-meta">
                   <span className="id-badge">{sent.id}</span>
-                  <span>Page {sent.page}</span>
+                  <span>{t.receipts.page} {sent.page}</span>
                   <span>{sent.source}</span>
                 </div>
                 <div>{sent.text}</div>
